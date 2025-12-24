@@ -1,0 +1,19 @@
+═══════════════════════════════════════════════════════════
+  QUICK CHECKLIST - Copy this and check off as you go
+═══════════════════════════════════════════════════════════
+
+□ 1. Opened https://supabase.com/dashboard
+□ 2. Found my project
+□ 3. Project status is "Active" (not "Setting up" or "Paused")
+□ 4. Went to: Settings → Database
+□ 5. Found "Connection string" section
+□ 6. Clicked "URI" tab
+□ 7. Copied the connection string
+□ 8. Replaced [YOUR-PASSWORD] with: [*GJsupabase1997]
+□ 9. Tested in SQL Editor: SELECT version(); (it worked!)
+□ 10. Ready to paste connection string here
+
+═══════════════════════════════════════════════════════════
+  Once all checked, paste your connection string here!
+═══════════════════════════════════════════════════════════
+

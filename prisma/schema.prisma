@@ -1,0 +1,171 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+  timezone  String   @default("America/New_York")
+  currency  String   @default("USD")
+
+  categories    Category[]
+  userItems     UserItem[]
+  itemSuggestions ItemSuggestion[]
+
+  @@map("users")
+}
+
+model Category {
+  id        String   @id @default(uuid())
+  userId    String
+  name      String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userItems UserItem[]
+
+  @@unique([userId, name])
+  @@map("categories")
+}
+
+model Item {
+  id           String   @id @default(uuid())
+  canonicalUrl String
+  domain       String
+  title        String
+  imageUrl     String?
+  brand        String?
+  model        String?
+  sku          String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  userItems    UserItem[]
+  pricePoints  PricePoint[]
+  itemSuggestions ItemSuggestion[]
+
+  @@map("items")
+}
+
+model UserItem {
+  id                  String   @id @default(uuid())
+  userId              String
+  itemId              String
+  categoryId          String?
+  status              UserItemStatus @default(WISHLIST)
+  targetPriceCents    Int?
+  targetEnabled       Boolean  @default(true)
+  desiredPriceCents   Int?
+  lastSeenPriceCents  Int?
+  lastSeenAt          DateTime?
+  lastCheckedAt       DateTime?
+  checkFrequencyMinutes Int    @default(360)
+  nextCheckAt         DateTime?
+  buyUrl              String?
+  notes               String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item      Item      @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  category  Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  alerts    Alert[]
+  purchases Purchase[]
+
+  @@unique([userId, itemId])
+  @@map("user_items")
+}
+
+enum UserItemStatus {
+  WISHLIST
+  PURCHASED
+  ARCHIVED
+}
+
+model PricePoint {
+  id             String   @id @default(uuid())
+  itemId         String
+  priceCents     Int
+  currency       String   @default("USD")
+  inStock        Boolean?
+  source         PriceSource @default(SCRAPE)
+  observedAt     DateTime @default(now())
+  rawPayloadRef  String?
+
+  item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@index([itemId, observedAt(sort: Desc)])
+  @@map("price_points")
+}
+
+enum PriceSource {
+  SCRAPE
+  API
+  MANUAL
+}
+
+model Alert {
+  id              String   @id @default(uuid())
+  userItemId      String
+  triggerPriceCents Int
+  triggeredAt     DateTime @default(now())
+  deliveredVia    DeliveryMethod @default(EMAIL)
+  deliveryStatus  DeliveryStatus @default(PENDING)
+  dedupeKey       String   @unique
+
+  userItem UserItem @relation(fields: [userItemId], references: [id], onDelete: Cascade)
+
+  @@map("alerts")
+}
+
+enum DeliveryMethod {
+  EMAIL
+  PUSH
+  SMS
+}
+
+enum DeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+model Purchase {
+  id                   String   @id @default(uuid())
+  userItemId           String
+  purchasePriceCents    Int
+  purchasedAt          DateTime
+  estimatedSavingsCents Int?
+  merchant             String?
+  orderRef             String?
+  createdAt            DateTime @default(now())
+
+  userItem UserItem @relation(fields: [userItemId], references: [id], onDelete: Cascade)
+
+  @@map("purchases")
+}
+
+model ItemSuggestion {
+  id        String   @id @default(uuid())
+  userId    String
+  itemId    String
+  reason    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@map("item_suggestions")
+}
+
